@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en" style="--font-offset:__FONT_OFFSET__px;background:#121314;color-scheme:dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="monitor-token" content="__SESSION_TOKEN__">
+  <meta name="color-scheme" content="dark">
+  <title>Storage Monitor</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%231b5141'/%3E%3Cpath d='M11 12h18v16H11zM15 23h10M15 17h5' stroke='white' stroke-width='2' fill='none'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/style.css?v=dark-2026-2">
+  <script src="/app.js?v=dark-2026-2" defer></script>
+</head>
+<body style="background:#121314;color:#bfbfbf">
+  <aside class="sidebar">
+    <a class="brand" href="/" aria-label="Storage Monitor home"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h5M8 15h8"/></svg></span><span>Storage<span class="brand-light">Monitor</span></span></a>
+    <div class="workspace"><span class="drive-symbol">C:</span><div><strong>Your computer</strong><small>Local storage</small></div></div>
+    <nav aria-label="Main navigation">
+      <button class="nav-item active" data-view="watchlist"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 4v16M8 10h13"/></svg>Watchlist<span id="watch-count" class="nav-count">—</span></button>
+      <button class="nav-item" data-view="discovery"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5M10.5 8v5M8 10.5h5"/></svg>Discovery</button>
+      <button class="nav-item" data-view="activity"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>Activity</button>
+    </nav>
+    <div class="sidebar-bottom">
+      <label for="interval">Automatic scans</label>
+      <select id="interval"><option value="0">Manual only</option><option value="5">Every 5 minutes</option><option value="15">Every 15 minutes</option><option value="30" selected>Every 30 minutes</option><option value="60">Every hour</option><option value="360">Every 6 hours</option><option value="1440">Every day</option></select>
+      <label for="discovery-interval">Discover new large items</label>
+      <select id="discovery-interval"><option value="0">Manual only</option><option value="24" selected>Every day</option><option value="168">Every week</option></select>
+      <p><span class="status-dot"></span>Nothing is deleted automatically</p>
+      <div class="local-note"><svg viewBox="0 0 24 24"><path d="M5 10h14v10H5zM8 10V7a4 4 0 0 1 8 0v3"/></svg><span>Private by design<br><small>Files stay on this PC.</small></span></div>
+      <button class="text-button" id="quit">Quit monitor</button>
+    </div>
+  </aside>
+
+  <main style="background:#121314;min-height:100vh">
+    <header class="page-header">
+      <div><h1 id="page-title">Storage overview</h1><p id="page-description">A little visibility. A lot more room.</p></div>
+      <div class="header-actions"><div class="font-control" role="group" aria-label="Text size"><button type="button" id="font-smaller" class="font-step" aria-label="Smaller text">A−</button><label for="font-size">Text size <output id="font-size-value">+__FONT_OFFSET__ px</output></label><input id="font-size" type="range" min="0" max="12" step="1" value="__FONT_OFFSET__" aria-label="Text size adjustment in pixels"><button type="button" id="font-larger" class="font-step" aria-label="Larger text">A+</button><button type="button" id="font-reset" class="font-reset" title="Reset to +6 px">Reset</button><span id="font-save-status" class="visually-hidden" role="status" aria-live="polite"></span></div><button class="button secondary" id="add-watch"><span aria-hidden="true">+</span> Watch folder</button><button class="button primary" id="scan"><svg viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6 7a7 7 0 0 1 12-1l2 3M4 15l2 3a7 7 0 0 0 12-1"/></svg><span>Scan watchlist</span></button></div>
+    </header>
+
+    <div id="progress" class="progress-banner" hidden><span class="spinner"></span><span id="progress-text">Scanning…</span></div>
+    <div id="connection-error" class="notice error" hidden></div>
+
+    <section class="volume-panel" aria-label="C drive capacity">
+      <div class="volume-heading"><div><span class="disk-icon" aria-hidden="true">C:</span><strong>Local disk</strong><span class="muted">C:\</span></div><span id="volume-label">Reading disk capacity…</span></div>
+      <div class="volume-track"><div id="volume-used"></div></div>
+      <div class="volume-legend"><span><i></i> Used <strong id="used-size">—</strong></span><span><i class="free"></i> Available <strong id="free-size">—</strong></span><span id="disk-health" class="disk-health"></span></div>
+    </section>
+
+    <section class="metrics" aria-label="Watchlist summary">
+      <div><span>Ready for review</span><strong id="eligible-size">—</strong><small>Eligible caches &amp; diagnostics</small></div>
+      <div><span>Under watch</span><strong id="watched-size">—</strong><small id="watched-files">Waiting for the first scan</small></div>
+      <div><span>Over a year old</span><strong id="old-size">—</strong><small>By recorded file activity</small></div>
+      <div><span>Since the last scan</span><strong id="growth-size">—</strong><small id="scan-time">Not scanned yet</small></div>
+    </section>
+
+    <section id="watchlist-view" class="view">
+      <div class="section-heading"><div><h2>Your watchlist</h2><p>Review the files. Keep what matters. Recycle the rest.</p></div><button class="text-button" id="export">Export report <span aria-hidden="true">↗</span></button></div>
+      <div class="toolbar"><div class="tabs" role="group" aria-label="Watchlist filter"><button class="active" data-filter="all">All locations</button><button data-filter="ready">Ready for review</button><button data-filter="review">Review only</button><button data-filter="old">Over a year</button></div><div class="table-tools"><input type="search" id="search" placeholder="Find a location…" aria-label="Search watch locations"><select id="sort" aria-label="Sort watch locations"><option value="size">Largest first</option><option value="eligible">Most eligible</option><option value="growth">Most growth</option><option value="name">Name A–Z</option></select></div></div>
+      <div class="table-wrap"><table class="watch-table"><thead><tr><th class="check-col"><input id="select-all" type="checkbox" aria-label="Select all eligible visible locations"></th><th>Location</th><th>Category</th><th class="numeric">Size</th><th class="numeric">Change</th><th class="numeric">Review</th></tr></thead><tbody id="watch-rows"><tr><td colspan="6" class="empty-state">Your first scan is starting…</td></tr></tbody></table></div>
+      <div class="table-footnote"><span id="locations-count">—</span><span>Logical sizes · timestamps are indicators of file activity, not proof of use</span></div>
+    </section>
+
+    <section id="discovery-view" class="view" hidden>
+      <div class="section-heading"><div><h2>Find what grows next</h2><p>Screen C: for folders over 100 MiB and files over 250 MiB.</p></div><button class="button primary" id="discover">Discover C:</button></div>
+      <div class="notice">Discovery is read-only. Add a folder to the watchlist to track it over time. Nested folders and hard-linked files can overlap in size.</div>
+      <div class="toolbar"><input type="search" id="discovery-search" placeholder="Filter by name or path…" aria-label="Search discovered items"><select id="discovery-type" aria-label="Discovered item type"><option value="all">Folders and files</option><option value="folder">Folders</option><option value="file">Large files</option></select><span class="muted" id="discovery-status">No discovery scan yet</span></div>
+      <div class="table-wrap"><table><thead><tr><th>Location</th><th>Type</th><th class="numeric">Size</th><th class="numeric">Actions</th></tr></thead><tbody id="discovery-rows"><tr><td colspan="4" class="empty-state">Run a discovery scan to find new large items.</td></tr></tbody></table></div>
+    </section>
+
+    <section id="activity-view" class="view" hidden><div class="section-heading"><div><h2>A record of what changed</h2><p>Your recent scans, watch folders, and recycling actions.</p></div></div><div id="activity-list"></div></section>
+
+    <div id="selection-bar" class="selection-bar" hidden><div><strong id="selection-label"></strong><span id="selection-size"></span></div><div><button class="button secondary" id="clear-selection">Clear</button><button class="button primary" id="review-selection">Review selection</button></div></div>
+    <footer class="main-footer">Scans inspect file metadata. Nothing is removed without your confirmation. <span id="state-location"></span></footer>
+  </main>
+
+  <div id="drawer-backdrop" class="drawer-backdrop" hidden></div>
+  <aside id="drawer" class="drawer" role="dialog" aria-modal="true" aria-label="Inspect files" hidden>
+    <header class="drawer-header"><div><span class="muted">INSPECT LOCATION</span><h2 id="drawer-title"></h2></div><button class="icon-button" id="drawer-close" aria-label="Close file inspector">✕</button></header>
+    <p id="drawer-path" class="path full-path"></p><p id="drawer-note" class="notice"></p>
+    <div class="drawer-summary"><div><span>Total size</span><strong id="drawer-size">—</strong></div><div><span>Eligible</span><strong id="drawer-eligible">—</strong></div><button class="button secondary" id="drawer-open">Open folder ↗</button></div>
+    <div class="drawer-tools"><input type="search" id="file-search" placeholder="Find a file…" aria-label="Search files"><select id="file-mode" aria-label="Filter files"><option value="all">All files</option><option value="eligible">Eligible only</option><option value="old">Over a year old</option><option value="kept">Kept by you</option></select><select id="file-sort" aria-label="Sort files"><option value="size">Largest first</option><option value="oldest">Oldest activity</option><option value="newest">Newest modified</option><option value="name">Name A–Z</option></select></div>
+    <div id="file-rows" class="file-list"></div>
+    <div class="pagination"><button class="button secondary" id="file-prev">Previous</button><span id="file-page"></span><button class="button secondary" id="file-next">Next</button></div>
+    <footer class="drawer-footer"><span id="file-selected-label">No files selected</span><div><button class="text-button danger" id="remove-watch" hidden>Stop watching</button><button class="button primary" id="review-files" disabled>Review files</button></div></footer>
+  </aside>
+
+  <dialog id="watch-dialog"><form id="watch-form"><div class="dialog-heading"><h2>Watch a folder</h2><button class="icon-button" type="button" data-close="watch-dialog" aria-label="Close watch folder dialog">✕</button></div><p>Track a specific folder and see what changes on future scans.</p><label for="watch-path">Folder path</label><input id="watch-path" required placeholder="C:\Users\Amir\Downloads\Some folder" autocomplete="off"><label for="watch-name">Display name <span class="muted">(optional)</span></label><input id="watch-name" maxlength="120" placeholder="Use the folder name"><label for="watch-age">Minimum age before recycling (days)</label><input id="watch-age" type="number" min="0" max="3650" value="30" required><label class="checkbox-label"><input id="watch-recycle" type="checkbox"><span>Allow me to recycle selected files from this folder</span></label><p class="small muted">Off by default. System folders stay read-only. Only specific folders inside your user profile can allow recycling.</p><p id="watch-error" class="form-error" role="alert"></p><div class="dialog-actions"><button class="button secondary" type="button" data-close="watch-dialog">Cancel</button><button class="button primary" type="submit">Add to watchlist</button></div></form></dialog>
+
+  <dialog id="review-dialog"><div class="dialog-heading"><h2>Review before recycling</h2><button class="icon-button" data-close="review-dialog" aria-label="Close cleanup review">✕</button></div><div class="review-total"><strong id="review-size"></strong><span id="review-count"></span></div><div class="notice">Files go to the Windows Recycle Bin. Space is reclaimed after you empty it in Windows. Caches may download or rebuild again.</div><div id="review-samples" class="review-samples"></div><label for="confirm-text">Type <strong>RECYCLE</strong> to confirm</label><input id="confirm-text" autocomplete="off" spellcheck="false" placeholder="RECYCLE"><p id="review-error" class="form-error" role="alert"></p><div class="dialog-actions"><button class="button secondary" data-close="review-dialog">Cancel</button><button class="button danger-button" id="confirm-recycle" disabled>Move to Recycle Bin</button></div></dialog>
+  <dialog id="result-dialog"><div class="dialog-heading"><h2>Cleanup result</h2><button class="icon-button" data-close="result-dialog" aria-label="Close cleanup result">✕</button></div><p id="result-summary"></p><div id="result-errors" class="result-errors"></div><p class="small muted">Recycled files can be restored from the Windows Recycle Bin. Empty it there when you are ready to reclaim space.</p><div class="dialog-actions"><button class="button primary" data-close="result-dialog">Done</button></div></dialog>
+  <div id="toast" class="toast" role="status" hidden></div>
+</body>
+</html>
