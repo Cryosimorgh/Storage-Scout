@@ -30,9 +30,13 @@ func lastAccess(info os.FileInfo) time.Time {
 }
 
 func diskSpace() (uint64, uint64, error) {
-	path, _ := syscall.UTF16PtrFromString(`C:\`)
+	return diskSpaceFor(`C:\`)
+}
+
+func diskSpaceFor(path string) (uint64, uint64, error) {
+	p, _ := syscall.UTF16PtrFromString(path)
 	var free, total, unused uint64
-	r, _, err := kernel32.NewProc("GetDiskFreeSpaceExW").Call(uintptr(unsafe.Pointer(path)), uintptr(unsafe.Pointer(&free)), uintptr(unsafe.Pointer(&total)), uintptr(unsafe.Pointer(&unused)))
+	r, _, err := kernel32.NewProc("GetDiskFreeSpaceExW").Call(uintptr(unsafe.Pointer(p)), uintptr(unsafe.Pointer(&free)), uintptr(unsafe.Pointer(&total)), uintptr(unsafe.Pointer(&unused)))
 	if r == 0 {
 		return 0, 0, err
 	}
@@ -136,4 +140,21 @@ func recycleFiles(paths []string) error {
 		return fmt.Errorf("Windows stopped part of the operation; remaining files were left in place")
 	}
 	return nil
+}
+
+func revealInExplorer(path string) error {
+	p, err := syscall.UTF16PtrFromString("/select," + path)
+	if err != nil {
+		return err
+	}
+	r, _, _ := shell32.NewProc("ShellExecuteW").Call(0, uintptr(unsafe.Pointer(syscall.StringBytePtr("open"))), uintptr(unsafe.Pointer(syscall.StringBytePtr("explorer.exe"))), uintptr(unsafe.Pointer(p)), 0, 1)
+	if r <= 32 {
+		return fmt.Errorf("Windows could not reveal this file (code %d)", r)
+	}
+	return nil
+}
+
+func isReparseInfo(info os.FileInfo) bool {
+	data, ok := info.Sys().(*syscall.Win32FileAttributeData)
+	return info.Mode()&os.ModeSymlink != 0 || (ok && data.FileAttributes&syscall.FILE_ATTRIBUTE_REPARSE_POINT != 0)
 }

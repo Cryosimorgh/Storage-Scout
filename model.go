@@ -8,7 +8,6 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -225,6 +224,13 @@ type Drive struct {
 }
 
 var ErrCancelled = errors.New("scan cancelled")
+
+func min(a, b int) int {
+	if a < b {
+		return a
+	}
+	return b
+}
 
 type App struct {
 	mu              sync.Mutex
